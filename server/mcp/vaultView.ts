@@ -1,5 +1,5 @@
 import type {
-  AgingThresholds, BacklogData, DailyDocument, HabitData, HabitDay, NoteMeta,
+  AgingThresholds, BacklogData, DailyDocument, EventItem, HabitData, HabitDay, NoteMeta,
   StandaloneNote, StatusDefinition,
 } from '../../src/types/daymark';
 import type { SyncedSettings } from '../../src/sync/merge';
@@ -35,6 +35,10 @@ export function readDocs(store: FileStore): DailyDocument[] {
 
 export function readNotes(store: FileStore): StandaloneNote[] {
   return readEntities<StandaloneNote>(store, 'note:');
+}
+
+export function readEvents(store: FileStore): EventItem[] {
+  return readEntities<EventItem>(store, 'event:');
 }
 
 export function readBacklog(store: FileStore): BacklogData {

@@ -86,6 +86,7 @@ export function mountMcp(app: express.Express, deps: { config: ServerConfig; sto
       const now = () => new Date();
       const ctx: ToolContext = {
         store, mcp, audit, vault, connection, now,
+        timezone: () => mcp.effectiveTimezone(config.timezone),
         today: () => todayIn(mcp.effectiveTimezone(config.timezone), now()),
         commit: createCommit(store, vault, connection, now),
       };

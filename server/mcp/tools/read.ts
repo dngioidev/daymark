@@ -8,6 +8,7 @@ import { searchVault } from '../../../src/utils/search';
 import { cleanFolder, normalizeHeading, scopeBacklog, scopeDoc, scopeHabits, scopeNotes, ScopeError } from '../scope';
 import { dayView, readBacklog, readDocs, readHabits, readNotes, readSettings } from '../vaultView';
 import { defineTool, type ToolContext } from './define';
+import { sharedEvents } from './events';
 import { buildDaySummary, buildReview } from './summary';
 
 const dateInput = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => {
@@ -41,7 +42,7 @@ export function registerReadTools(server: McpServer, initialContext: ToolContext
   defineTool(server, initialContext, {
     name: 'get_day_summary', description: 'Summarizes a shared day, including a spoken line.', input: { date: dateInput.optional() }, readOnly: true,
     run: async ({ date = initialContext.today() }, ctx) => ({
-      result: buildDaySummary({ doc: scopedDay(ctx, date), date, settings: readSettings(ctx.store), habits: scopeHabits(readHabits(ctx.store), ctx.connection.grants), backlog: scopeBacklog(readBacklog(ctx.store), ctx.connection.grants) }),
+      result: buildDaySummary({ doc: scopedDay(ctx, date), date, settings: readSettings(ctx.store), habits: scopeHabits(readHabits(ctx.store), ctx.connection.grants), backlog: scopeBacklog(readBacklog(ctx.store), ctx.connection.grants), events: sharedEvents(ctx, date, date), timezone: ctx.timezone() }),
       action: 'read', targets: [{ key: `doc:${date}` }],
     }),
   });

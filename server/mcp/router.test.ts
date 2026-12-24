@@ -180,7 +180,7 @@ describe('/mcp endpoint', () => {
       const conn = connection();
       const server = new McpServer({ name: 'test', version: '1' });
       defineTool(server, {
-        store, mcp, audit, vault: new VaultQueue(), connection: conn, now: () => new Date(), today: () => '2026-11-12',
+        store, mcp, audit, vault: new VaultQueue(), connection: conn, now: () => new Date(), today: () => '2026-11-12', timezone: () => 'UTC',
         commit: async () => {},
       }, {
         name: 'echo', description: 'Echo', input: { text: z.string(), n: z.number().optional() }, readOnly: true,

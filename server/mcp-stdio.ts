@@ -41,6 +41,7 @@ async function main(): Promise<void> {
   const now = () => new Date();
   const ctx: ToolContext = {
     store, mcp, audit, vault, connection, now,
+    timezone: () => mcp.effectiveTimezone(timezone),
     today: () => todayIn(mcp.effectiveTimezone(timezone), now()),
     commit: createCommit(store, vault, connection, now),
   };

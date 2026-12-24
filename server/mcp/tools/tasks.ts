@@ -32,12 +32,15 @@ export function findLatestCopy(docs: DailyDocument[], id: string): { date: strin
   return found;
 }
 
-const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
+export const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
-function checklistItems(texts: string[], previous: ChecklistItem[] = []): ChecklistItem[] {
+/** Reuses items whose text is unchanged, so their ticks survive; each is used once to keep IDs unique. */
+export function checklistItems(texts: string[], previous: ChecklistItem[] = []): ChecklistItem[] {
   const stamp = Date.now();
+  const unused = [...previous];
   return texts.map((text, index) => {
-    const same = previous.find(item => item.text === text);
+    const match = unused.findIndex(item => item.text === text);
+    const same = match < 0 ? undefined : unused.splice(match, 1)[0];
     return same ?? { id: `chk-${stamp}-${index}`, text, done: false };
   });
 }

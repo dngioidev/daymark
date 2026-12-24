@@ -1,8 +1,10 @@
-import type { BacklogData, DailyDocument, HabitData, StandaloneNote, TaskItem } from '../../../src/types/daymark';
+import type { BacklogData, DailyDocument, EventItem, HabitData, StandaloneNote, TaskItem } from '../../../src/types/daymark';
 import { habitsForDay, streak } from '../../../src/utils/habits';
+import { eventZonedPartsAt } from '../../../src/utils/eventTime';
 import { calculateTaskAge, getAgingSeverity } from '../../../src/utils/lifecycleEngine';
 import { isClosedCopy } from '../../../src/utils/taskActions';
 import type { readSettings } from '../vaultView';
+import { eventRow, type EventRow } from './events';
 
 type Settings = ReturnType<typeof readSettings>;
 export interface DaySummary {
@@ -11,6 +13,7 @@ export interface DaySummary {
   counts: { open: number; done: number; blocked: number; aging: number };
   habits: { id: string; name: string; done: boolean }[] | null;
   backlogPicked: { id: string; title: string }[] | null;
+  events: EventRow[];
   spoken: string;
 }
 
@@ -19,8 +22,24 @@ const doneTask = (task: TaskItem) => task.status === 'done' && !isClosedCopy(tas
 const identity = ({ id, title }: TaskItem) => ({ id, title });
 const severityOrder = { critical: 0, attention: 1, normal: 2 };
 
-export function buildDaySummary(input: { doc: DailyDocument; date: string; settings: Settings; habits: HabitData | null; backlog: BacklogData | null }): DaySummary {
-  const { doc, date, settings } = input;
+const SPOKEN_EVENTS = 3;
+/** Whether the event's clock time is also the owner's; zone names alone differ for aliases such as Asia/Saigon. */
+function onOwnersClock({ date, timing }: EventItem, timezone: string): boolean {
+  const local = eventZonedPartsAt(Date.parse(timing!.startInstant), timezone);
+  return !!local && local.date === date && local.hour * 60 + local.minute === Number(timing!.localTime.slice(0, 2)) * 60 + Number(timing!.localTime.slice(3));
+}
+
+/** Names the first few events with their start; the zone is only said when the owner's clock differs. */
+function spokenEvents(events: EventItem[], date: string, timezone: string): string {
+  if (events.length === 0) return '';
+  const names = events.slice(0, SPOKEN_EVENTS).map(event => event.date !== date ? `${event.title} (continues)`
+    : event.timing ? `${event.title} at ${event.timing.localTime}${onOwnersClock(event, timezone) ? '' : ` ${event.timing.timeZone}`}` : event.title);
+  const more = events.length - names.length;
+  return ` ${events.length} event${events.length === 1 ? '' : 's'}: ${names.join(', ')}${more ? ` and ${more} more` : ''}.`;
+}
+
+export function buildDaySummary(input: { doc: DailyDocument; date: string; settings: Settings; habits: HabitData | null; backlog: BacklogData | null; events: EventItem[]; timezone: string }): DaySummary {
+  const { doc, date, settings, events, timezone } = input;
   const severity = (task: TaskItem) => getAgingSeverity(task, date, settings.agingThresholds, settings.statuses);
   const sections = doc.headings.map(heading => ({
     heading: heading.name,
@@ -36,8 +55,9 @@ export function buildDaySummary(input: { doc: DailyDocument; date: string; setti
   const clauses = [counts.blocked ? `${counts.blocked} blocked` : '', counts.aging ? `${counts.aging} getting old` : ''].filter(Boolean);
   const spoken = (counts.open ? `${counts.open} open task${counts.open === 1 ? '' : 's'}${clauses.length ? `: ${clauses.join(', ')}` : ''}.` : 'No open tasks.') +
     (counts.done ? ` ${counts.done} done so far.` : ' Nothing done yet.') +
+    spokenEvents(events, date, timezone) +
     (habits?.length ? ` Habits: ${habits.filter(habit => habit.done).length} of ${habits.length}.` : '');
-  return { date, sections, counts, habits, backlogPicked, spoken };
+  return { date, sections, counts, habits, backlogPicked, events: events.map(eventRow), spoken };
 }
 
 export interface Review {

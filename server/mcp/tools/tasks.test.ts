@@ -140,6 +140,21 @@ describe('task write tools', () => {
     expect(store.vault.entities[`event:${event.id}`]).toEqual(before);
   });
 
+  it('an event created over MCP syncs to a device, and a device edit is visible back over MCP', async () => {
+    const ai = await assistant('full', { headings: ['Work'] });
+    const created = await ok(ai, 'create_event', { title: 'Daily sync', heading: 'Work', date: '2026-12-28', startTime: '11:00', endTime: '11:30', timeZone: 'Asia/Ho_Chi_Minh' });
+    const phone = await device('event-phone');
+    await sync(phone);
+    expect(phone.local.events).toEqual([expect.objectContaining({ id: created.id, title: 'Daily sync', durationMinutes: 30,
+      timing: { localTime: '11:00', timeZone: 'Asia/Ho_Chi_Minh', startInstant: '2026-12-28T04:00:00.000Z' } })]);
+    phone.local = { ...phone.local, events: phone.local.events.map(e => ({ ...e, title: 'Team sync', updatedAt: new Date().toISOString() })) };
+    await sync(phone);
+    expect(await ok(ai, 'get_event', { eventId: created.id })).toMatchObject({ title: 'Team sync', startTime: '11:00' });
+    await ok(ai, 'delete_event', { eventId: created.id });
+    await sync(phone);
+    expect(phone.local.events).toEqual([]);
+  });
+
   it('create_task into a non-granted heading is refused and nothing is written', async () => {
     const ai = await assistant('full', { headings: ['Work'] });
     const rev = store.vault.rev;

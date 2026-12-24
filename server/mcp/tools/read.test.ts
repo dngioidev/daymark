@@ -41,7 +41,7 @@ beforeEach(async () => {
   put('doc:2026-11-11', day('2026-11-11'));
   for (const folder of ['Work', 'Private']) put(`note:${folder}`, { id: folder, title: `needle ${folder}`, folder, content: 'needle', tags: [], createdAt: `${date}T00:00:00Z`, updatedAt: `${date}T00:00:00Z` });
   server = new McpServer({ name: 'test', version: '1' });
-  registerAllTools(server, { store, mcp, audit, vault: new VaultQueue(), connection, today: () => date, now: () => new Date(`${date}T12:00:00Z`), commit: async () => { throw new Error('Read tool wrote to vault'); } });
+  registerAllTools(server, { store, mcp, audit, vault: new VaultQueue(), connection, today: () => date, timezone: () => 'UTC', now: () => new Date(`${date}T12:00:00Z`), commit: async () => { throw new Error('Read tool wrote to vault'); } });
   client = new Client({ name: 'test', version: '1' });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), client.connect(b)]);

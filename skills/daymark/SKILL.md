@@ -1,6 +1,6 @@
 ---
 name: daymark
-description: Use when working with Daymark tasks, notes, day summaries, backlog or habits, or filing Daymark feedback such as ideas, bugs and complaints about the app itself.
+description: Use when working with Daymark tasks, events, notes, day summaries, backlog or habits, or filing Daymark feedback such as ideas, bugs and complaints about the app itself.
 ---
 
 # Daymark
@@ -12,6 +12,7 @@ Daymark is a personal daily Markdown notebook with tasks, automatic carry-forwar
 - A day is a dated page (`YYYY-MM-DD`) containing sections identified by their headings. Each section has tasks and free-form notes.
 - Tasks have stable IDs, titles, optional descriptions, tags and checklists, and a status. Status definitions control carry-forward and aging; use the returned statuses rather than inventing status IDs.
 - Carry-forward brings eligible tasks into later days while retaining their history. Aging reflects how long participating tasks have been open. A carried task can appear on several dates; use its ID and the task tools to act on the current copy, rather than creating duplicates.
+- Events are one-time occasions in a section, planned or past. Start time and duration are each optional. They have no status: they are never completed, overdue, aged or carried forward.
 - The backlog holds items for later, grouped by category. Picking an item moves it into today's appropriate heading.
 - Standalone notes live in folders, which may have nested paths. They are separate from section notes on daily pages.
 - Habits have per-day ticks and streak information. Marking a habit is separate from completing a task.
@@ -34,7 +35,7 @@ If the user asks for something a Daymark tool should do but that tool is not ava
 
 ## Day, review and search tools
 
-- `get_day_summary`: for "what's my day", call this tool and answer from its `spoken` field in a few sentences. Put blocked and aging items first; keep a voice answer conversational rather than reading a long task list.
+- `get_day_summary`: for "what's my day", call this tool and answer from its `spoken` field in a few sentences. Put blocked and aging items first and mention the day's events; keep a voice answer conversational rather than reading a long task list.
 - `get_day`: inspect a day and its existing headings, including the current carry-forward view.
 - `get_review`: review shared activity over a date range.
 - `list_tasks`: find shared tasks using the available filters.
@@ -50,6 +51,20 @@ For example, answer "What's my day?" by calling `get_day_summary` and summarizin
 - `reopen_task`: reopen a completed task, restoring its previous status.
 - `delete_task`: remove a task only after an explicit deletion request or confirmation.
 - `append_section_notes`: append text under an existing daily heading without replacing its notes.
+
+## Event tools
+
+- `list_events`: list shared events for a day or a range of up to 92 days. Check it before scheduling, to avoid duplicates and to notice overlaps.
+- `get_event`: read one event with its notes and checklist.
+- `create_event`: schedule an event under an existing shared heading.
+- `update_event`: edit an event by ID. Omitted fields stay; moving the start keeps the duration; `null` clears `startTime` or `durationMinutes`. A new `checklist` replaces the old one, keeping ticks on unchanged items.
+- `delete_event`: remove an event only after an explicit deletion request or confirmation.
+
+Use an event for something that happens at a time or on a date (a meeting, a trip) and a task for work to finish. If it could be either, ask. When the user wants it in Daymark, do not put it in another calendar.
+
+Times are 24-hour `HH:mm` in an IANA `timeZone`, which defaults to the owner's Daymark time zone. Give `endTime` or `durationMinutes`, not both, and set `endDate` when it ends on a later day. Leave out a time or duration the user did not give; never invent one. If a start time occurs twice when clocks go back, ask which one and set `startOccurrence`.
+
+There is no recurrence yet. For a repeating event with a clear end, such as "weekdays until Friday, 11:00–11:30", create one event per date and say so. If there is no end date, ask for one first.
 
 ## Standalone note tools
 

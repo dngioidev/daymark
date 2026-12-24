@@ -15,6 +15,8 @@ Timed events keep their original time zone, with device-local time shown second.
 
 Events appear beside tasks in Today, the selected-day Calendar agenda, and **Events week**. The grid uses the device zone but keeps the original time and date visible; view or zone changes never edit events. Date-only and duration-only entries stay in **No set time**. Events have no completion, overdue, aging or carry-forward state, but checklist items can be checked. **Settings → Event warnings** defaults to 15 minutes; choose more minutes or **Off**. Warnings appear only in the foreground; there are no operating-system notifications.
 
+A connected AI can manage events too; see **AI connections**.
+
 ## Phone
 1. Tap **Today**, then the plus button. Choose **Event** in the capture form.
 2. Enter its date and title; set a start, duration or end time only when useful. A date-only commitment is fine too.

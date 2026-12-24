@@ -105,6 +105,7 @@ daymark/
 | `server/mcp/tools/define.ts`, `server/mcp/tools/index.ts` | Tool infrastructure | Registration, master/access checks, validation, audit wrapper, serialized vault revisions and backlog reconciliation. |
 | `server/mcp/tools/read.ts`, `server/mcp/tools/summary.ts` | Tools | Scoped day/review/search/list reads and compact spoken summary. |
 | `server/mcp/tools/tasks.ts`, `server/mcp/tools/content.ts`, `server/mcp/tools/feedback.ts` | Tools | Task/section, note, backlog and habit mutations; submission-only feedback exception. |
+| `server/mcp/tools/events.ts` | Tools | Event list/read/create/update/delete over `event:<id>` entities, and the schedule rules shared with the day summary. |
 | `server/mcp/instructions.ts`, `skills/daymark/SKILL.md` | Client guidance | Condensed MCP instructions and installable Daymark skill for summaries, safe edits and feedback. |
 | `server/mcp/lock.ts`, `server/mcp-stdio.ts` | Local transport | Exclusive data-directory ownership and OS-user-trusted stdio via `npm run mcp:stdio -- --data <folder>`. |
 | `src/sync/mcpProtocol.ts`, `src/components/server/AiConnectionsPanel.tsx` | Types / UI | Shared settings/grants/activity types; Settings → AI connections, master switch, scope, retention, time zone and feedback controls. |

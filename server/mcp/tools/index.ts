@@ -3,6 +3,7 @@ import { defineTool } from './define';
 import type { ToolContext } from './define';
 import { registerReadTools } from './read';
 import { registerTaskTools } from './tasks';
+import { registerEventTools } from './events';
 import { registerContentTools } from './content';
 import { registerFeedbackTools } from './feedback';
 import { registerFolderTools } from './folders';
@@ -18,6 +19,7 @@ export function registerAllTools(server: McpServer, ctx: ToolContext): void {
   });
   registerReadTools(server, ctx);
   registerTaskTools(server, ctx);
+  registerEventTools(server, ctx);
   registerContentTools(server, ctx);
   registerFolderTools(server, ctx);
   registerFeedbackTools(server, ctx);

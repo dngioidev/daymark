@@ -10,7 +10,7 @@ const task = (id: string, status = 'in-progress', createdDate = date): TaskItem 
   id, title: id, status, createdDate, originalNoteDate: createdDate, heading: 'Work', order: Number(id) || 0, historyLog: [],
 });
 const doc = (items: TaskItem[]): DailyDocument => ({ date, type: 'daily', updatedAt: `${date}T00:00:00Z`, headings: [{ name: 'Work', items }] });
-const summary = (document: DailyDocument, habits: HabitData | null = null) => buildDaySummary({ doc: document, date, settings: DEFAULT_SETTINGS, habits, backlog: null });
+const summary = (document: DailyDocument, habits: HabitData | null = null) => buildDaySummary({ doc: document, date, settings: DEFAULT_SETTINGS, habits, backlog: null, events: [], timezone: 'UTC' });
 
 it('spoken line for a typical day', () => {
   const habits: HabitData = {
@@ -54,7 +54,7 @@ it('summary excludes notes and closed copies and reports picks for its date', ()
   const result = buildDaySummary({ doc: document, date, settings: DEFAULT_SETTINGS, habits: { habits: [], days: [] }, backlog: { items: [
     { id: 'picked', title: 'Picked', order: 1, createdAt: '', updatedAt: '', pickedOn: date },
     { id: 'other', title: 'Other', order: 2, createdAt: '', updatedAt: '', pickedOn: '2026-11-11' },
-  ] } });
+  ] }, events: [], timezone: 'UTC' });
   expect(result.counts).toEqual({ open: 0, done: 0, blocked: 0, aging: 0 });
   expect(result.spoken).toBe('No open tasks. Nothing done yet.');
   expect(result.backlogPicked).toEqual([{ id: 'picked', title: 'Picked' }]);
@@ -69,4 +69,14 @@ it('review reports aging, habit streaks and only notes touched in the period', (
     { id: 'old', title: 'Old note', folder: 'Work', content: '', tags: [], createdAt: '', updatedAt: '2026-10-01T00:00:00Z' },
   ], from: '2026-11-11', to: date, habits, settings: DEFAULT_SETTINGS });
   expect(result).toMatchObject({ created: 0, agingOpen: [{ id: 'old', title: 'old', ageDays: 11 }], habitStreaks: [{ name: 'Read', streak: 2 }], notesTouched: [{ id: 'n', title: 'Touched' }] });
+});
+
+it('spoken line names events and their zone only when it differs', () => {
+  const event = { id: 'e', title: 'Client call', date, heading: 'Work', order: 1, createdAt: '', updatedAt: '',
+    timing: { localTime: '15:00', timeZone: 'Europe/London', startInstant: `${date}T15:00:00.000Z` } };
+  const spoken = (timezone: string) => buildDaySummary({ doc: doc([]), date, settings: DEFAULT_SETTINGS, habits: null, backlog: null, events: [event], timezone }).spoken;
+  expect(spoken('Europe/London')).toBe('No open tasks. Nothing done yet. 1 event: Client call at 15:00.');
+  // Two names for one zone, or two zones on the same clock, read the same to the owner.
+  expect(spoken('Europe/Belfast')).toBe(spoken('Europe/London'));
+  expect(spoken('Asia/Ho_Chi_Minh')).toBe('No open tasks. Nothing done yet. 1 event: Client call at 15:00 Europe/London.');
 });

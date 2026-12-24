@@ -18,6 +18,8 @@ export interface ToolContext {
   connection: McpConnection;
   now: () => Date;
   today: () => string;
+  /** The IANA zone behind today(); also the default for new events. */
+  timezone: () => string;
   /** A function runs inside the vault queue, so it reads the current vault and its writes cannot overwrite a concurrent sync. */
   commit: (changes: VaultChange[] | (() => VaultChange[])) => Promise<void>;
 }

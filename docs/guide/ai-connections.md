@@ -13,7 +13,7 @@ related: ai-clients, sync, backups, sections
 
 **Scope and control**
 
-Share **Everything**, daily headings across all dates, note folders including subfolders, the whole **Backlog**, or **Habits**. Heading matching ignores case and surrounding whitespace. A top-level folder grant covers only top-level notes. The AI can list, create, rename and delete folders inside shared ones; deleting a folder keeps its notes and moves them to the parent. Reads, search, summaries and ordinary writes stay within scope. Renamed headings may need granting again.
+Share **Everything**, daily headings across all dates, note folders including subfolders, the whole **Backlog**, or **Habits**. Heading matching ignores case and surrounding whitespace. A top-level folder grant covers only top-level notes. The AI can list, create, rename and delete folders inside shared ones; deleting a folder keeps its notes and moves them to the parent. Sharing a heading also shares its events, which the AI can list, add, change and delete. Events do not repeat, so it adds one per date. Reads, search, summaries and ordinary writes stay within scope. Renamed headings may need granting again.
 
 Under **Connections**, **Edit** changes scope and **Full access / Read only**. **Revoke** disconnects a hosted client; add it again to reconnect. The built-in **Local** connection can be edited but not revoked. Turn **AI access** off to refuse tool calls while keeping connections. Only signed-in Daymark devices manage these settings.
 
@@ -45,7 +45,7 @@ Install the Daymark skill (`daymark-skill.zip` on the Daymark website) to teach 
 
 **Scope and control**
 
-Share **Everything**, daily headings across all dates, note folders including subfolders, the whole **Backlog**, or **Habits**. Heading matching ignores case and surrounding whitespace. A top-level folder grant covers only top-level notes. The AI can list, create, rename and delete folders inside shared ones; deleting a folder keeps its notes and moves them to the parent. Reads, search, summaries and ordinary writes stay within scope. Renamed headings may need granting again.
+Share **Everything**, daily headings across all dates, note folders including subfolders, the whole **Backlog**, or **Habits**. Heading matching ignores case and surrounding whitespace. A top-level folder grant covers only top-level notes. The AI can list, create, rename and delete folders inside shared ones; deleting a folder keeps its notes and moves them to the parent. Sharing a heading also shares its events, which the AI can list, add, change and delete. Events do not repeat, so it adds one per date. Reads, search, summaries and ordinary writes stay within scope. Renamed headings may need granting again.
 
 Under **Connections**, **Edit** changes scope and **Full access / Read only**. **Revoke** disconnects a hosted client; add it again to reconnect. The built-in **Local** connection can be edited but not revoked. Turn **AI access** off to refuse tool calls while keeping connections. Only signed-in Daymark devices manage these settings.
 
