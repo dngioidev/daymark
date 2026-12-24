@@ -2,6 +2,10 @@
 
 Goal: Android user first, then self-hosted app, then everything else. Each cycle is sized for one to two focused AI-agent sessions, not for human days. Every cycle ends with `npm run lint`, `npm run build`, `npm test` (from Cycle 1), `npm run validate:ai`, and a **release doc with captured screenshots**.
 
+## Cycle 22: Events through MCP
+
+**Status: released as 1.15.0 (tag `v1.15.0`).** AI connections can list, read, create, update and delete one-time events (`list_events`, `get_event`, `create_event`, `update_event`, `delete_event`) in the sections shared with them, and `get_day_summary` mentions the day's events. Recurrence is a separate follow-up; until then an AI creates one event per date. See the [design](./superpowers/specs/2026-12-25-cycle-22-mcp-events-design.md) and [release notes](./releases/cycle-22/README.md). Screenshot scenario: `node scripts/capture-screenshots.mjs cycle-22`.
+
 ## Cycle 21: One-time event tracking
 
 **Status: released as 1.14.0 (`v1.14.0`) and deployed on 2026-11-16.** Planned and past events mix with tasks in sections and have a dedicated Calendar agenda. Time and duration are independently optional; timed events support end-time/duration entry, cross-midnight spans, original-zone primary display, local secondary display and configurable in-app advance warnings. Events have notes and checklists, without completion, aging or rollover. See the [approved spec](./superpowers/specs/2026-11-15-cycle-21-events-design.md), [implementation plan](./superpowers/plans/2026-11-15-cycle-21-events.md), [events guide](./guide/events.md) and [discovery record](./superpowers/specs/2026-11-15-cycle-21-events-discovery.md). Verification: 2,644 unit tests passed (1 skipped), 44 helper tests passed, 61 sync checks passed, PWA passed, and 54 captured images reviewed. Browser QA retains 58 exact baseline failures; one startup timeout passed on focused retry. See [Cycle 21 report](./releases/cycle-21/README.md) for raw and consolidated results.

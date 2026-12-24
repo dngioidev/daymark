@@ -37,7 +37,8 @@ const password = externalUrl ? process.env.DAYMARK_PASSWORD : 'screenshots-passw
 if (!password) throw new Error('Set DAYMARK_PASSWORD to sign in to --url');
 const baseUrl = externalUrl || `http://localhost:${PORT}`;
 // This scenario creates OAuth connections and audit activity, so use only disposable data.
-if (cycle === 'cycle-19' && externalUrl) throw new Error('cycle-19 requires its disposable server; omit --url.');
+const usesMcp = cycle === 'cycle-19' || cycle === 'cycle-22';
+if (usesMcp && externalUrl) throw new Error(`${cycle} requires its disposable server; omit --url.`);
 // `guide` writes the in-app Help screenshots next to the guide source.
 const outDir = cycle === 'guide' ? path.resolve('docs', 'guide', 'images') : path.resolve('docs', 'releases', cycle, 'images');
 fs.mkdirSync(outDir, { recursive: true });
@@ -404,7 +405,8 @@ const cycle19Consent = async (page) => {
   await page.getByLabel('Everything', { exact: true }).check(); // the scope step appears once the password is verified
   return { clientId: client.client_id, redirectUri, verifier };
 };
-const cycle19Connections = async (page) => {
+/** Connects through the real consent page and makes the given MCP tool calls. */
+const connectAssistant = async (page, calls) => {
   const { clientId, redirectUri, verifier } = await cycle19Consent(page);
   await page.route(redirectUri + '?*', route => route.fulfill({ contentType: 'text/html', body: '<title>Connected</title>' }));
   await Promise.all([
@@ -423,17 +425,41 @@ const cycle19Connections = async (page) => {
     await client.connect(new StreamableHTTPClientTransport(new URL(`${baseUrl}/mcp`), {
       requestInit: { headers: { Authorization: `Bearer ${tokens.access_token}` } },
     }));
-    for (const name of ['ping', 'get_day_summary']) {
-      const result = await client.callTool({ name, arguments: {} });
-      if (result.isError) throw new Error(`Screenshot MCP call failed: ${name}`);
+    for (const [name, args] of calls) {
+      const result = await client.callTool({ name, arguments: args });
+      if (result.isError) throw new Error(`Screenshot MCP call failed: ${name}: ${result.content?.[0]?.text}`);
     }
   } finally { await client.close(); }
+};
+const cycle19Connections = async (page) => {
+  await connectAssistant(page, [['ping', {}], ['get_day_summary', {}]]);
   await page.goto(baseUrl);
   await loadSample(page);
   await click('button', /^settings$/i)(page);
   await settings(page).getByRole('tab', { name: 'AI connections', exact: true }).click();
   await settings(page).getByLabel('Connector address', { exact: true }).waitFor();
   await settings(page).getByText(/get_day_summary/).first().waitFor();
+};
+
+// Cycle 22: events an AI connection schedules through the real MCP tools.
+const cycle22Events = async (page, today) => {
+  const zone = 'Asia/Ho_Chi_Minh';
+  await connectAssistant(page, [
+    ['list_events', { from: today }],
+    ['create_event', { title: 'Team daily sync', heading: 'Work', date: today, startTime: '11:00', endTime: '11:30', timeZone: zone, checklist: ['Share blockers'] }],
+    ['create_event', { title: 'Client review', heading: 'Work', date: today, startTime: '15:00', durationMinutes: 60, timeZone: 'Europe/London' }],
+    ['get_day_summary', { date: today }],
+  ]);
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  await loadSample(page);
+  await page.getByRole('article', { name: 'Event: Team daily sync' }).first().waitFor();
+};
+const cycle22Activity = async (page, today) => {
+  await cycle22Events(page, today);
+  await click('button', /^settings$/i)(page);
+  await settings(page).getByRole('tab', { name: 'AI connections', exact: true }).click();
+  await settings(page).getByText(/create_event/).first().waitFor();
+  await settings(page).getByRole('heading', { name: 'Activity', exact: true }).scrollIntoViewIfNeeded();
 };
 
 // Cycle 20: a task description whose [[link]] opens a note in a nested folder.
@@ -568,6 +594,10 @@ const SHOTS = [
     await cycle19Connections(page);
     await settings(page).getByRole('heading', { name: 'Activity', exact: true }).scrollIntoViewIfNeeded();
   } },
+  // Cycle 22: events created over MCP, shown in Today and in Activity.
+  { name: 'mcp-events-desktop', viewport: 'desktop', cycles: ['cycle-22'], prepare: cycle22Events },
+  { name: 'mcp-events-android', viewport: 'android', cycles: ['cycle-22'], prepare: cycle22Events },
+  { name: 'mcp-events-activity', viewport: 'desktop', cycles: ['cycle-22'], prepare: cycle22Activity },
   // In-app guide screenshots (node scripts/capture-screenshots.mjs guide -> docs/guide/images)
   { name: 'first-task', viewport: 'desktop', cycles: ['guide'], prepare: cycle18FirstTask },
   { name: 'tags', viewport: 'desktop', cycles: ['guide'], prepare: cycle18Tags },
@@ -789,7 +819,7 @@ if (!externalUrl) {
   await assertPortAvailable(PORT);
   server = spawn('npx', ['tsx', 'server.ts', '--production'], {
     env: { ...process.env, PORT: String(PORT), DATA_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'daymark-shots-')), DAYMARK_PASSWORD: password,
-      ...(cycle === 'cycle-19' ? { DAYMARK_PUBLIC_URL: baseUrl, DAYMARK_MCP: 'on', DAYMARK_TZ: 'UTC' } : {}) },
+      ...(usesMcp ? { DAYMARK_PUBLIC_URL: baseUrl, DAYMARK_MCP: 'on', DAYMARK_TZ: 'UTC' } : {}) },
     shell: true,
     stdio: 'ignore',
   });
@@ -802,14 +832,14 @@ try {
   // Shots without `cycles` are the generic pair; tagged shots run only for their cycle
   for (const shot of SHOTS.filter((s) => (s.cycles ? s.cycles.includes(cycle) : !SHOTS.some((t) => t.cycles?.includes(cycle)))
     && (!process.env.DAYMARK_SHOT_PREFIX || s.name.startsWith(process.env.DAYMARK_SHOT_PREFIX)))) {
-    const ctx = await browser.newContext({ ...VIEWPORTS[shot.viewport], ...(cycle === 'cycle-21' ? { timezoneId: 'Asia/Ho_Chi_Minh' } : {}), colorScheme: shot.dark ? 'dark' : 'light', ...(shot.publicSite ? { serviceWorkers: 'block' } : {}) });
+    const ctx = await browser.newContext({ ...VIEWPORTS[shot.viewport], ...(cycle === 'cycle-21' || cycle === 'cycle-22' ? { timezoneId: 'Asia/Ho_Chi_Minh' } : {}), colorScheme: shot.dark ? 'dark' : 'light', ...(shot.publicSite ? { serviceWorkers: 'block' } : {}) });
     if (!shot.signedOut) {
       const session = await signIn(ctx, baseUrl, password);
       if (!externalUrl) await resetServerVault(ctx, baseUrl, session.accessToken);
     }
     const page = await ctx.newPage();
     const d = new Date();
-    const todayParts = new Intl.DateTimeFormat('en-CA', { timeZone: cycle === 'cycle-21' ? 'Asia/Ho_Chi_Minh' : undefined,
+    const todayParts = new Intl.DateTimeFormat('en-CA', { timeZone: cycle === 'cycle-21' || cycle === 'cycle-22' ? 'Asia/Ho_Chi_Minh' : undefined,
       year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(d);
     const part = (type) => todayParts.find((item) => item.type === type)?.value;
     const today = `${part('year')}-${part('month')}-${part('day')}`;
@@ -818,7 +848,7 @@ try {
         await seedVault(page, baseUrl, shot.name.startsWith('events-week-') ? cycle21EventWeekVault(today) : cycle21Vault(today));
       } else if (cycle === 'cycle-20') {
         await seedVault(page, baseUrl, cycle20Vault(today));
-      } else if (cycle === 'cycle-19') {
+      } else if (usesMcp) {
         await seedVault(page, baseUrl, cycle11Vault(today));
       } else if (cycle === 'cycle-18' || cycle === 'guide') {
         await seedVault(page, baseUrl, cycle18Vault(today));

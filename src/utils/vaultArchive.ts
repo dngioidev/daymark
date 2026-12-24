@@ -263,7 +263,7 @@ export async function buildVaultZip(
     'vault_manifest.json',
     JSON.stringify(
       {
-        version: '1.14.0',
+        version: '1.15.0',
         exportedAt: new Date().toISOString(),
         totalDailyNotes: docs.length,
         totalStandaloneNotes: notes.length,
